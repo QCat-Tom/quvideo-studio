@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.quvideo.studio.template.mapper.TemplateMapper">
+
+    <select id="selectEnabled" resultType="com.quvideo.studio.template.entity.TemplateEntity">
+        SELECT id,
+               title,
+               category,
+               cover_url,
+               description,
+               required_image_count,
+               accepted_mime_types,
+               max_file_size_bytes,
+               sort_order,
+               enabled
+        FROM template
+        WHERE enabled = 1
+        <if test="category != null and category != ''">
+            AND category = #{category}
+        </if>
+        ORDER BY sort_order ASC
+    </select>
+
+    <select id="selectEnabledById" resultType="com.quvideo.studio.template.entity.TemplateEntity">
+        SELECT id,
+               title,
+               category,
+               cover_url,
+               description,
+               required_image_count,
+               accepted_mime_types,
+               max_file_size_bytes,
+               sort_order,
+               enabled
+        FROM template
+        WHERE id = #{id}
+          AND enabled = 1
+    </select>
+
+</mapper>

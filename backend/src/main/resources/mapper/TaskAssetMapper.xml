@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.quvideo.studio.task.mapper.TaskAssetMapper">
+
+    <insert id="insertBatch">
+        INSERT INTO task_asset (task_id, asset_id, slot_index)
+        VALUES
+        <foreach collection="assetIds" item="assetId" index="slotIndex" separator=",">
+            (#{taskId}, #{assetId}, #{slotIndex})
+        </foreach>
+    </insert>
+
+    <select id="selectFileViewsByTaskId" resultType="com.quvideo.studio.task.entity.TaskAssetFileView">
+        SELECT a.id          AS asset_id,
+               a.stored_path AS stored_path,
+               a.size_bytes  AS size_bytes
+        FROM task_asset ta
+                 JOIN uploaded_asset a ON a.id = ta.asset_id
+        WHERE ta.task_id = #{taskId}
+        ORDER BY ta.slot_index ASC
+    </select>
+
+</mapper>

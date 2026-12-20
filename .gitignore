@@ -1,0 +1,38 @@
+# 前端依赖与构建产物
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+
+# 后端构建产物
+target/
+*.class
+
+# 运行期存储（上传素材与制作结果）
+backend/storage/
+
+# 本地配置与真实凭据（.env.example 需提交）
+.env
+.env.local
+backend/.env
+docker/.env
+
+# 日志
+*.log
+logs/
+
+# 测试与临时文件
+cookies.txt
+*.tmp
+
+# 笔试卷面与题目附件（不随源码提交）
+小影科技2027校招-全栈开发笔试题 · 卷面.html
+小影科技2027校招-全栈开发笔试题 · 卷面_files/
+
+# IDE / 操作系统
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.quvideo.studio.asset.mapper.UploadedAssetMapper">
+
+    <insert id="insert" parameterType="com.quvideo.studio.asset.entity.UploadedAssetEntity">
+        INSERT INTO uploaded_asset (id, user_id, template_id, original_filename, stored_path, mime_type, size_bytes)
+        VALUES (#{id}, #{userId}, #{templateId}, #{originalFilename}, #{storedPath}, #{mimeType}, #{sizeBytes})
+    </insert>
+
+    <select id="selectByIdAndUserId" resultType="com.quvideo.studio.asset.entity.UploadedAssetEntity">
+        SELECT id,
+               user_id,
+               template_id,
+               original_filename,
+               stored_path,
+               mime_type,
+               size_bytes
+        FROM uploaded_asset
+        WHERE id = #{id}
+          AND user_id = #{userId}
+    </select>
+
+</mapper>

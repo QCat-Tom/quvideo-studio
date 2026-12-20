@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.quvideo.studio.task.mapper.CreationTaskMapper">
+
+    <insert id="insert" parameterType="com.quvideo.studio.task.entity.CreationTaskEntity">
+        INSERT INTO creation_task (id, user_id, template_id, status, current_stage, created_at, updated_at)
+        VALUES (#{id}, #{userId}, #{templateId}, #{status}, #{currentStage}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <!-- 条件更新：终态任务不会被任何后续写入改写 -->
+    <update id="updateStage">
+        UPDATE creation_task
+        SET status        = 'PROCESSING',
+            current_stage = #{stage}
+        WHERE id = #{taskId}
+          AND status IN ('QUEUED', 'PROCESSING')
+    </update>
+
+    <update id="updateSucceeded">
+        UPDATE creation_task
+        SET status         = 'SUCCEEDED',
+            current_stage  = 'FINISHED',
+            result_url     = #{resultUrl},
+            failure_stage  = NULL,
+            failure_reason = NULL,
+            finished_at    = NOW(3)
+        WHERE id = #{taskId}
+          AND status IN ('QUEUED', 'PROCESSING')
+    </update>
+
+    <update id="updateFailed">
+        UPDATE creation_task
+        SET status         = 'FAILED',
+            failure_stage  = #{stage},
+            failure_reason = #{reason},
+            finished_at    = NOW(3)
+        WHERE id = #{taskId}
+          AND status IN ('QUEUED', 'PROCESSING')
+    </update>
+
+    <update id="failInterruptedTasks">
+        UPDATE creation_task
+        SET status         = 'FAILED',
+            failure_stage  = 'CHECK',
+            failure_reason = #{reason},
+            finished_at    = NOW(3)
+        WHERE status IN ('QUEUED', 'PROCESSING')
+    </update>
+
+    <sql id="taskViewColumns">
+        t.id,
+        t.template_id,
+        tp.title      AS template_title,
+        tp.cover_url  AS template_cover_url,
+        t.status,
+        t.current_stage,
+        t.failure_stage,
+        t.failure_reason,
+        t.result_url,
+        t.created_at,
+        t.updated_at,
+        t.finished_at
+    </sql>
+
+    <select id="selectViewByIdAndUserId" resultType="com.quvideo.studio.task.entity.CreationTaskView">
+        SELECT
+        <include refid="taskViewColumns"/>
+        FROM creation_task t
+        JOIN template tp ON tp.id = t.template_id
+        WHERE t.id = #{taskId}
+          AND t.user_id = #{userId}
+    </select>
+
+    <select id="selectViewsByUserId" resultType="com.quvideo.studio.task.entity.CreationTaskView">
+        SELECT
+        <include refid="taskViewColumns"/>
+        FROM creation_task t
+        JOIN template tp ON tp.id = t.template_id
+        WHERE t.user_id = #{userId}
+        ORDER BY t.created_at DESC
+    </select>
+
+    <select id="selectTemplateCoverUrl" resultType="java.lang.String">
+        SELECT tp.cover_url
+        FROM creation_task t
+                 JOIN template tp ON tp.id = t.template_id
+        WHERE t.id = #{taskId}
+    </select>
+
+</mapper>

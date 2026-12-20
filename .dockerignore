@@ -1,0 +1,29 @@
+# 根目录构建上下文忽略规则：node_modules / 构建产物 / 运行期存储 / 本地凭据不进镜像
+**/node_modules
+**/.next
+**/target
+**/storage
+**/dist
+**/out
+
+# 本地配置与凭据
+**/.env
+**/.env.local
+
+# 版本库与文档、测试产物
+.git
+.gitignore
+.github
+docs
+prompt.md
+.screenshots
+*.log
+cookies.txt
+*.tmp
+*.tsbuildinfo
+
+# 本机环境与 IDE
+.idea
+.vscode
+.DS_Store
+Thumbs.db

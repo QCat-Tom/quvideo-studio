@@ -1,0 +1,63 @@
+name: quvideo-studio
+
+services:
+  mysql:
+    image: mysql:8
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?请在 docker/.env 中设置 MYSQL_ROOT_PASSWORD}"
+      MYSQL_DATABASE: "quvideo_studio"
+      MYSQL_USER: "${DB_USERNAME:?请在 docker/.env 中设置 DB_USERNAME}"
+      MYSQL_PASSWORD: "${DB_PASSWORD:?请在 docker/.env 中设置 DB_PASSWORD}"
+      TZ: "Asia/Shanghai"
+    command:
+      - "--character-set-server=utf8mb4"
+      - "--collation-server=utf8mb4_0900_ai_ci"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./mysql/init/02-seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/quvideo_studio?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
+      DB_USERNAME: "${DB_USERNAME:?请在 docker/.env 中设置 DB_USERNAME}"
+      DB_PASSWORD: "${DB_PASSWORD:?请在 docker/.env 中设置 DB_PASSWORD}"
+      SERVER_PORT: "8080"
+      STORAGE_ROOT: "/data/storage"
+      STUDIO_ASSETS_ROOT: "/app/assets"
+      TZ: "Asia/Shanghai"
+    ports:
+      - "8080:8080"
+    volumes:
+      - backend-storage:/data/storage
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+      args:
+        # Next rewrites 在构建时固化，容器内后端地址必须是服务名
+        BACKEND_ORIGIN: "http://backend:8080"
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  mysql-data:
+  backend-storage:

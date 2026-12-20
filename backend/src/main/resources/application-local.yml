@@ -1,0 +1,5 @@
+# 本地开发配置：从 backend/.env（properties 语法）加载数据库连接等配置。
+# 禁止在此文件写入真实密码；backend/.env 已被 .gitignore 排除。
+spring:
+  config:
+    import: optional:file:./.env[.properties]

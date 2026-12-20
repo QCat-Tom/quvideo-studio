@@ -1,0 +1,27 @@
+# 测试专用配置：连接本机 MySQL 的独立测试库，阶段耗时置 0。
+# 本地默认值仅用于开发机；CI 通过 TEST_DB_URL / TEST_DB_USERNAME / TEST_DB_PASSWORD 覆盖。
+# 未显式提供测试账号时复用 backend/.env 中的 DB_USERNAME / DB_PASSWORD。
+spring:
+  config:
+    import: optional:file:./.env[.properties]
+  datasource:
+    url: "${TEST_DB_URL:jdbc:mysql://127.0.0.1:3306/quvideo_studio_test?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}"
+    username: "${TEST_DB_USERNAME:${DB_USERNAME:root}}"
+    password: "${TEST_DB_PASSWORD:${DB_PASSWORD:}}"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+      schema-locations: classpath:sql/schema-test.sql
+      data-locations: classpath:sql/seed-test.sql
+
+studio:
+  assets-root: ../assets
+  storage-root: target/test-storage
+  simulation:
+    enabled: true
+    delays:
+      check: 0
+      generate: 0
+      finalize: 0

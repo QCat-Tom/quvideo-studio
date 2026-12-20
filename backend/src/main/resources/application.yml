@@ -1,0 +1,33 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: quvideo-studio
+  profiles:
+    default: local
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 40MB
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+studio:
+  assets-root: ../assets
+  storage-root: storage
+  simulation:
+    # 开发期模拟开关；生产环境设为 false 后 /api/dev/** 返回 404
+    enabled: true
+    delays:
+      check: 2000
+      generate: 6000
+      finalize: 2000
