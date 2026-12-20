@@ -16,7 +16,6 @@ backend/storage/
 .env
 .env.local
 backend/.env
-docker/.env
 
 # 日志
 *.log

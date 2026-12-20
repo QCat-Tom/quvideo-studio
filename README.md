@@ -2,7 +2,7 @@
 
 小影科技 2027 校招全栈开发笔试作品。用户浏览模板、上传图片并提交制作任务，任务由 Java 后端异步执行「素材检查 → 模拟生成 → 结果整理」三阶段；用户可在处理期间继续操作，并在任务中心与历史页查看状态、失败原因和制作结果。
 
-> **完成度结论**：P0–P8 全部阶段已交付，本地成功链路、指定阶段失败、多任务隔离、刷新恢复与查询异常均已实际跑通；后端 15 个集成测试全部通过；CI 与容器配置已交付，但**容器启动未在本机验证**（本机没有安装 Docker）。逐条结论见 [§16 需求自检表](#16-需求自检表r-01--r-14)。
+> **完成度结论**：P0–P9 全部阶段已交付，本地成功链路、指定阶段失败、多任务隔离、刷新恢复与查询异常均已实际跑通；后端 15 个集成测试与前端 14 个 Vitest 用例全部通过，GitHub Actions 已实际运行通过；根目录可直接 `docker compose up --build`，但**容器启动未在本机验证**（本机没有安装 Docker）。逐条结论见 [§16 需求自检表](#16-需求自检表r-01--r-14)。
 
 ---
 
@@ -20,9 +20,9 @@
 - 刷新恢复：刷新页面或重新登录后从 `GET /api/tasks` 恢复记录并继续跟踪。
 - 结果预览：成功任务可打开结果图片预览，支持 Esc 关闭与焦点回归。
 - 开发期模拟开关：可指定 `CHECK` / `GENERATE` / `FINALIZE` 失败，可调整三阶段耗时，只影响之后新建的任务。
-- 工程交付：GitHub Actions、后端/前端多阶段 Dockerfile、`docker compose`、MySQL 初始化脚本、完整 README 与需求自检表。
+- 工程交付：GitHub Actions（前端 lint/typecheck/测试/构建 + 后端测试/打包）、前端 14 个 Vitest 用例、后端/前端多阶段 Dockerfile、根目录 `docker compose up --build`、MySQL 初始化脚本、完整 README 与需求自检表。
 
-项目分 9 个阶段（P0–P8）执行，拆解与窗口约定见仓库根目录 [`prompt.md`](prompt.md)；每个阶段的完成内容、验证命令、真实输出与遗留问题见 [`docs/progress.md`](docs/progress.md)。
+项目主体分 9 个阶段（P0–P8）执行，交付后补充 P9（前端测试与 Compose 根目录化）；拆解与窗口约定见仓库根目录 [`prompt.md`](prompt.md)；每个阶段的完成内容、验证命令、真实输出与遗留问题见 [`docs/progress.md`](docs/progress.md)。
 
 ---
 
@@ -86,13 +86,16 @@ quvideo-studio\                     仓库根目录
 │  ├─ src\hooks\useTaskPolling.ts   轮询生命周期与清理
 │  ├─ src\lib\api.ts                统一请求封装（credentials/错误码/401 跳转）
 │  ├─ src\stores\                   authStore / taskStore
+│  ├─ src\__tests__\                14 个 Vitest 用例（任务隔离/查询异常/失败区分/轮询生命周期）
+│  ├─ src\test\                     测试 setup 与任务 fixture
+│  ├─ vitest.config.ts              Vitest + jsdom + @ 别名
 │  ├─ scripts\copy-standalone.mjs   构建后复制静态资源到 standalone 目录
 │  └─ Dockerfile                    standalone 多阶段构建
+├─ docker-compose.yml               mysql + backend + frontend（根目录直接 up --build）
+├─ .env.example                     Compose 变量模板（真实密码写 .env，不提交）
 └─ docker\
-   ├─ docker-compose.yml            mysql + backend + frontend
-   ├─ .env.example                  Compose 变量模板（真实密码不提交）
    └─ mysql\init\01-schema.sql      容器初始化副本（与 docs/schema.sql 同步）
-                  02-seed.sql      容器初始化副本（与 docs/seed.sql 同步）
+                  02-seed.sql       容器初始化副本（与 docs/seed.sql 同步）
 ```
 
 职责边界：Next.js 只负责页面、交互、同源代理与轮询；鉴权、素材校验与落盘、任务受理、三阶段执行、状态机持久化全部在 Java 服务端完成。
@@ -169,13 +172,16 @@ npm start
 
 ### 4.3 Docker Compose 启动
 
+在仓库根目录执行（Compose 自动读取根目录 `.env`，无需 `--env-file`）：
+
 ```powershell
-cd docker
 Copy-Item .env.example .env
 # 编辑 .env：MYSQL_ROOT_PASSWORD、DB_USERNAME、DB_PASSWORD
 # 注意 DB_USERNAME 不能是 root（MySQL 镜像禁止用 root 创建应用账号）
-docker compose --env-file .env up --build
+docker compose up --build
 ```
+
+等价写法（显式指定配置文件时）：`docker compose --env-file .env up --build`。
 
 启动后：
 
@@ -496,7 +502,7 @@ alice GET demo task => 404 {"code":"TASK_NOT_FOUND","message":"任务不存在�
 
 | Job | 检查项 |
 |---|---|
-| `frontend` | `actions/setup-node`（Node 24，缓存 npm）→ `npm ci` → `npm run lint` → `npm run typecheck` → `npm run build` |
+| `frontend` | `actions/setup-node`（Node 24，缓存 npm）→ `npm ci` → `npm run lint` → `npm run typecheck` → `npm test` → `npm run build` |
 | `backend` | `actions/setup-java`（Temurin 17，缓存 Maven）+ `mysql:8` service（healthcheck，`MYSQL_DATABASE=quvideo_studio_test`）→ `mvn -B test` → `mvn -B -DskipTests package` |
 
 后端测试通过环境变量注入连接：`TEST_DB_URL`、`TEST_DB_USERNAME`、`TEST_DB_PASSWORD`；测试启动时由 `spring.sql.init` 重建表与种子，无需手工导入。
@@ -509,6 +515,7 @@ cd frontend
 npm ci
 npm run lint
 npm run typecheck
+npm test
 npm run build
 
 # 后端（需先建测试库 quvideo_studio_test）
@@ -522,10 +529,10 @@ mvn -B -DskipTests package
 YAML 校验：
 
 ```powershell
-npx --yes yaml-lint .github\workflows\ci.yml docker\docker-compose.yml
+npx --yes yaml-lint .github\workflows\ci.yml docker-compose.yml
 ```
 
-已在本机执行，结果为 `[success] YAML Lint successful.`。CI 尚未在 GitHub 上实际运行（本地无远端仓库）；后端与前端 job 的每条命令均已在本地等价执行通过。
+已在本机执行 YAML 校验，结果为 `[success] YAML Lint successful.`。工作流已在 GitHub Actions 实际运行并通过（run #1，前端 lint / typecheck / 14 个 Vitest 用例 / build，后端 15 个集成测试与打包）。
 
 ---
 
@@ -542,12 +549,11 @@ npx --yes yaml-lint .github\workflows\ci.yml docker\docker-compose.yml
 - P6：模板详情、上传槽位、提交前校验与错误映射。
 - P7：多任务轮询、历史页、刷新恢复、查询异常与失败区分、账号切换清理。
 - P8：CI、Dockerfile、Compose、README、端到端回归与自检表。
+- P9：前端 Vitest 测试 14 个（多任务隔离、查询异常、失败区分、轮询生命周期），Compose 上移至仓库根目录，`docker compose up --build` 可直接执行。
 
 ### 未完成 / 未验证
 
 - **容器启动未在本机验证**：本机没有 Docker。已逐行核对 Dockerfile 指令、Compose 服务依赖/变量替换/挂载路径，并用 `yaml-lint` 校验 YAML；实际 `docker compose up --build` 未执行。
-- **CI 未在 GitHub 远端实际运行**：仓库尚未初始化 Git，也没有远端；工作流内容与本地等价命令一致。
-- **前端没有自动化测试**：多任务互不串扰、查询异常、刷新恢复、键盘操作等由浏览器手工验收（P7 记录），未纳入 CI。题目不强制端到端浏览器测试，但这是自检表中 R-12 的已知缺口。
 - **参考截图未收录**：项目按提示词中的布局描述实现深色主题与三块主要界面，未逐像素对照 UI-01/02/03。
 
 ### 已知限制
@@ -570,9 +576,8 @@ npx --yes yaml-lint .github\workflows\ci.yml docker\docker-compose.yml
 ### 13.1 部署（Compose，推荐）
 
 ```powershell
-cd docker
 Copy-Item .env.example .env   # 填真实口令，不提交
-docker compose --env-file .env up -d --build
+docker compose up -d --build
 ```
 
 - `mysql` 首次启动执行 `docker/mysql/init/01-schema.sql`、`02-seed.sql`；数据持久化在 `mysql-data` 卷。
@@ -674,6 +679,6 @@ docker compose --env-file .env up -d --build
 | R-09 | 刷新恢复与结果记录：个人历史、创建时间、状态、成功结果/失败原因；刷新后恢复并继续跟踪；结果可预览 | [`history/page.tsx`](<frontend/src/app/(main)/history/page.tsx>)、`GET /api/tasks`、[`CreationTaskMapper.xml`](backend/src/main/resources/mapper/CreationTaskMapper.xml) | P7：处理中刷新后恢复并推进到终态；成功任务预览弹窗、Esc 关闭与焦点回归；P8：`GET /results/{taskId}.png` → 200 `image/png` | 通过 |
 | R-10 | 用户身份与个人记录：自行设计身份方案并在 README 说明 | [`AuthController.java`](backend/src/main/java/com/quvideo/studio/auth/controller/AuthController.java)、[`SessionAuthInterceptor.java`](backend/src/main/java/com/quvideo/studio/auth/interceptor/SessionAuthInterceptor.java)、[`docs/schema.sql`](docs/schema.sql) | P8：登录下发 Cookie；未登录 401；alice 查询 demo 任务 404、列表为空；方案见 §10 | 通过 |
 | R-11 | 参考界面与交互：布局/层级/间距/状态反馈；小屏可操作；语义标签、键盘焦点、上传与图标按钮标签 | [`globals.css`](frontend/src/app/globals.css)、[`AppHeader.tsx`](frontend/src/components/AppHeader.tsx)、[`UploadSlot.tsx`](frontend/src/components/UploadSlot.tsx) | P5/P6/P7 浏览器走查；Tab 可走完上传/替换/移除/提交；文件输入与图标按钮均带 `aria-label` | 通过（未收录参考截图，按提示词描述实现，未逐像素对照） |
-| R-12 | CI 与关键测试：push/PR 自动执行前端 lint/类型检查/构建 + Java 测试与构建；测试覆盖步骤顺序、失败中断、前端多任务与查询异常 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml)、[`backend/src/test`](backend/src/test) | `yaml-lint` 通过；本地 `mvn test` 15 个用例全绿（连续执行）；`npm run lint/typecheck/build` 通过；前端多任务与查询异常为**手工浏览器验收**，未自动化 | 部分通过（后端自动化齐全；前端交互无自动化测试，未纳入 CI） |
+| R-12 | CI 与关键测试：push/PR 自动执行前端 lint/类型检查/测试/构建 + Java 测试与构建；测试覆盖步骤顺序、失败中断、前端多任务与查询异常 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml)、[`backend/src/test`](backend/src/test)、[`frontend/src/__tests__`](frontend/src/__tests__) | `yaml-lint` 通过；后端 `mvn test` 15 个用例、前端 `npm test` 14 个用例全绿；`npm run lint/typecheck/build` 通过；GitHub Actions run #1 实际运行通过 | 通过（前端覆盖 store 隔离、查询异常、失败展示与轮询生命周期；未做端到端浏览器测试，题目不要求） |
 | R-13 | 提交材料与说明：前后端源码、依赖锁文件、数据库结构与初始化数据、CI、README；README 覆盖技术版本/结构/命令/配置/接口/演示/身份/完成度/限制/部署回滚/AI 工作流/素材来源 | 根 `README.md`、[`frontend/package-lock.json`](frontend/package-lock.json)、[`backend/pom.xml`](backend/pom.xml)、[`docs/`](docs) | 本文件 §1–§16 逐项核对；交付物清单见 §12；`.gitignore` 排除依赖、构建产物、`storage`、`.env` | 通过 |
-| R-14 | 容器交付：`docker compose up --build` 可启动前端、后端、MySQL 及初始化数据；Dockerfile、非敏感配置示例、启动说明 | [`backend/Dockerfile`](backend/Dockerfile)、[`frontend/Dockerfile`](frontend/Dockerfile)、[`docker/docker-compose.yml`](docker/docker-compose.yml)、[`docker/.env.example`](docker/.env.example)、[`docker/mysql/init/`](docker/mysql/init) | 逐行核对 YAML/指令/变量替换/挂载路径；`yaml-lint` 通过；**本机无 Docker，未执行 `docker compose up --build`** | 未验证（配置已交付，启动未在本机验证） |
+| R-14 | 容器交付：`docker compose up --build` 可启动前端、后端、MySQL 及初始化数据；Dockerfile、非敏感配置示例、启动说明 | [`backend/Dockerfile`](backend/Dockerfile)、[`frontend/Dockerfile`](frontend/Dockerfile)、[`docker-compose.yml`](docker-compose.yml)、[`.env.example`](.env.example)、[`docker/mysql/init/`](docker/mysql/init) | 根目录可直接执行 `docker compose up --build`；逐行核对 YAML/指令/变量替换/挂载路径；`yaml-lint` 通过；**本机无 Docker，未实际启动** | 配置通过，运行未验证（本机无 Docker） |

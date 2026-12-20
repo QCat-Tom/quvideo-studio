@@ -423,7 +423,28 @@
 
 ---
 
-## 全部窗口汇总（P0–P8）
+## P9（交付后补充）：前端自动化测试与 Compose 根目录化
+
+- 背景：P8 自检中 R-12「前端无自动化测试」为缺口，R-14 的 Compose 位于 `docker/` 子目录，评估者在根目录执行 `docker compose up --build` 会失败。
+- 改动：
+  - 前端测试栈：`vitest` + `jsdom` + `@testing-library/react` + `jest-dom`；`frontend/vitest.config.ts` 配置 `@` 别名与 jsdom，`src/test/setup.ts` 负责 cleanup。
+  - 新增 14 个用例：`taskStore.test.ts`（多任务互不覆盖、查询异常隔离、状态不变、列表刷新清理异常、活跃计数、clearAll）、`taskPolling.test.tsx`（查询失败不改状态、单任务刷新不影响其他任务、无活跃任务不轮询、终态停止跟踪）、`taskCard.test.tsx`（失败阶段与原因、成功结果链接、查询异常不改变状态）。
+  - `package.json` 增加 `npm test`；CI 的 `frontend` job 在 typecheck 与 build 之间加入 `Test` 步骤。
+  - Compose 上移至仓库根目录 `docker-compose.yml`，挂载改为 `./docker/mysql/init/...`，构建上下文改为 `.`；新增根 `.env.example`；删除 `docker/docker-compose.yml` 与 `docker/.env.example`。
+  - `.gitignore` 移除已失效的 `docker/.env`（根 `.env` 已忽略）。
+  - README 同步：§3 目录树、§4.3 启动命令（根目录 `docker compose up --build`，自动读取 `.env`）、§11 CI 与等价命令、§12 完成度、§13.1 部署、§16 R-12/R-14。
+- 验证（真实执行）：
+  - `npm test` → `Test Files 3 passed | Tests 14 passed`。
+  - `npm run lint` 退出码 0（无 warning）；`npm run typecheck` 退出码 0；`npm run build` 成功（6 个路由预渲染/按需渲染，`postbuild` 正常）。
+  - `docker-compose.yml` 通过 PyYAML 解析：`services=[mysql, backend, frontend]`、初始化脚本挂载指向 `./docker/mysql/init/`、`backend.build.context=.`、`frontend.build.args.BACKEND_ORIGIN=http://backend:8080`。
+  - GitHub Actions：P8 基线 run #1 已实际运行通过（用户确认全绿）；P9 提交后由新 run 复核。
+- 遗留问题：
+  - **容器仍未经真实启动验证**：本机没有 Docker，`docker compose up --build` 需在安装 Docker 的环境执行。
+  - 前端未引入端到端浏览器测试（题目不要求）。
+
+---
+
+## 全部窗口汇总（P0–P9）
 
 | 窗口 | 内容 | 状态 | 关键验证 |
 |---|---|---|---|
@@ -436,8 +457,9 @@
 | P6 | 模板详情、上传交互、提交 | 已完成 | 7 条手工验收 + 构建通过 |
 | P7 | 多任务跟踪、历史页、刷新恢复 | 已完成 | 3 任务隔离、终态停轮询、停服查询异常 |
 | P8 | CI、Docker、README、端到端回归 | 已完成（容器未验证） | 15 测试、四条前端命令、E2E 链路、YAML lint |
+| P9 | 前端 Vitest 测试、CI 加测试步骤、Compose 上移根目录 | 已完成（容器未验证） | `npm test` 14/14、lint/typecheck/build、compose YAML 解析 |
 
-- 验收 commit：**无**（仓库未初始化 Git）。
+- 验收 commit：以 `main` 最新提交为准；P8 基线为 `4c1c437`。
 - 全局遗留：容器启动未验证、CI 未在远端运行、前端交互无自动化测试、参考截图未收录。
 
 
