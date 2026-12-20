@@ -532,7 +532,7 @@ YAML 校验：
 npx --yes yaml-lint .github\workflows\ci.yml docker-compose.yml
 ```
 
-已在本机执行 YAML 校验，结果为 `[success] YAML Lint successful.`。工作流已在 GitHub Actions 实际运行并通过（run #1，前端 lint / typecheck / 14 个 Vitest 用例 / build，后端 15 个集成测试与打包）。
+已在本机用 `yaml-lint` 校验 CI 配置，并用 PyYAML 解析根目录 `docker-compose.yml`，均通过。工作流已在 GitHub Actions 实际运行并通过（run #1，前端 lint / typecheck / build，后端 15 个集成测试与打包）。
 
 ---
 
@@ -681,4 +681,4 @@ docker compose up -d --build
 | R-11 | 参考界面与交互：布局/层级/间距/状态反馈；小屏可操作；语义标签、键盘焦点、上传与图标按钮标签 | [`globals.css`](frontend/src/app/globals.css)、[`AppHeader.tsx`](frontend/src/components/AppHeader.tsx)、[`UploadSlot.tsx`](frontend/src/components/UploadSlot.tsx) | P5/P6/P7 浏览器走查；Tab 可走完上传/替换/移除/提交；文件输入与图标按钮均带 `aria-label` | 通过（未收录参考截图，按提示词描述实现，未逐像素对照） |
 | R-12 | CI 与关键测试：push/PR 自动执行前端 lint/类型检查/测试/构建 + Java 测试与构建；测试覆盖步骤顺序、失败中断、前端多任务与查询异常 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml)、[`backend/src/test`](backend/src/test)、[`frontend/src/__tests__`](frontend/src/__tests__) | `yaml-lint` 通过；后端 `mvn test` 15 个用例、前端 `npm test` 14 个用例全绿；`npm run lint/typecheck/build` 通过；GitHub Actions run #1 实际运行通过 | 通过（前端覆盖 store 隔离、查询异常、失败展示与轮询生命周期；未做端到端浏览器测试，题目不要求） |
 | R-13 | 提交材料与说明：前后端源码、依赖锁文件、数据库结构与初始化数据、CI、README；README 覆盖技术版本/结构/命令/配置/接口/演示/身份/完成度/限制/部署回滚/AI 工作流/素材来源 | 根 `README.md`、[`frontend/package-lock.json`](frontend/package-lock.json)、[`backend/pom.xml`](backend/pom.xml)、[`docs/`](docs) | 本文件 §1–§16 逐项核对；交付物清单见 §12；`.gitignore` 排除依赖、构建产物、`storage`、`.env` | 通过 |
-| R-14 | 容器交付：`docker compose up --build` 可启动前端、后端、MySQL 及初始化数据；Dockerfile、非敏感配置示例、启动说明 | [`backend/Dockerfile`](backend/Dockerfile)、[`frontend/Dockerfile`](frontend/Dockerfile)、[`docker-compose.yml`](docker-compose.yml)、[`.env.example`](.env.example)、[`docker/mysql/init/`](docker/mysql/init) | 根目录可直接执行 `docker compose up --build`；逐行核对 YAML/指令/变量替换/挂载路径；`yaml-lint` 通过；**本机无 Docker，未实际启动** | 配置通过，运行未验证（本机无 Docker） |
+| R-14 | 容器交付：`docker compose up --build` 可启动前端、后端、MySQL 及初始化数据；Dockerfile、非敏感配置示例、启动说明 | [`backend/Dockerfile`](backend/Dockerfile)、[`frontend/Dockerfile`](frontend/Dockerfile)、[`docker-compose.yml`](docker-compose.yml)、[`.env.example`](.env.example)、[`docker/mysql/init/`](docker/mysql/init) | 根目录可直接执行 `docker compose up --build`；逐行核对 YAML/指令/变量替换/挂载路径；`yaml-lint` 与 PyYAML 解析通过；**本机无 Docker，未实际启动** | 配置通过，运行未验证（本机无 Docker） |
